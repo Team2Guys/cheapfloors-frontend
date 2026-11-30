@@ -39,6 +39,9 @@ import {
   trend
 } from 'utils/dashboard-analytics';
 import { paidAt } from 'utils/abandoned-orders';
+import type { AppointmentKind, LeadSourceCounts } from 'utils/lead-sources';
+import { appointmentLeadViews } from 'utils/lead-source-views';
+import LeadSources from './LeadSources';
 
 const SalesTrend = dynamic(() => import('./Charts/SalesTrend'), {
   ssr: false,
@@ -253,10 +256,12 @@ const CatalogueTile = ({
 
 const ECommerce = ({
   records,
-  orders
+  orders,
+  leadSources
 }: {
   records: RECORDS;
   orders: DashboardOrder[];
+  leadSources: LeadSourceCounts;
 }) => {
   const { loggedInUser } = useAppSelector((state) => state.usersSlice);
   useAdminAuthInit();
@@ -290,6 +295,18 @@ const ECommerce = ({
   const canVeiwTotalCategories =
     loggedInUser &&
     (loggedInUser.role == 'Admin' ? loggedInUser.canVeiwTotalCategories : true);
+  // Lead sources count only the appointment forms this admin can open.
+  const leadKinds = (
+    [
+      ['measurement', 'canViewMeasurementAppointments'],
+      ['installation', 'canViewInstallationAppointments']
+    ] as const
+  )
+    .filter(([, permission]) =>
+      loggedInUser ? loggedInUser.role != 'Admin' || Boolean(loggedInUser[permission]) : false
+    )
+    .map(([kind]) => kind as AppointmentKind);
+  const leadViews = leadKinds.length ? appointmentLeadViews(leadSources, leadKinds) : null;
 
   const periodInfo = PERIODS.find((item) => item.key === period) ?? PERIODS[1];
 
@@ -505,46 +522,60 @@ const ECommerce = ({
             </div>
           )}
 
-          {showSales && analytics && (
-            <Panel
-              title="Recent orders"
-              description="Latest paid purchases"
-              actions={
-                <Link href="/dashboard/orders" className="text-sm font-medium text-dash-accent-text hover:underline">
-                  View all
-                </Link>
-              }
-            >
-              {analytics.recent.length === 0 ? (
-                <p className="py-6 text-center text-sm text-dash-muted">No paid orders yet.</p>
-              ) : (
-                <ul className="-my-3 divide-y divide-dash-line">
-                  {analytics.recent.map((order) => (
-                    <li key={order.orderId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-dash-ink">
-                          {order.name || 'Customer'}
-                        </p>
-                        <p className="font-mono text-xs text-dash-muted">{order.orderId}</p>
-                      </div>
-                      <span className="text-xs text-dash-muted">
-                        {new Date(paidAt(order)).toLocaleDateString('en-GB', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric'
-                        })}
-                      </span>
-                      <StatusPill status={order.orderStatus} />
-                      {showMoney && (
-                        <span className="w-28 text-right text-sm font-semibold tabular-nums text-dash-ink">
-                          {aed(order.totalPrice)}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+          {((showSales && analytics) || leadViews) && (
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+              {showSales && analytics && (
+                <Panel
+                  className={leadViews ? 'xl:col-span-8' : 'xl:col-span-12'}
+                  title="Recent orders"
+                  description="Latest paid purchases"
+                  actions={
+                    <Link href="/dashboard/orders" className="text-sm font-medium text-dash-accent-text hover:underline">
+                      View all
+                    </Link>
+                  }
+                >
+                  {analytics.recent.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-dash-muted">No paid orders yet.</p>
+                  ) : (
+                    <ul className="-my-3 divide-y divide-dash-line">
+                      {analytics.recent.map((order) => (
+                        <li key={order.orderId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-dash-ink">
+                              {order.name || 'Customer'}
+                            </p>
+                            <p className="font-mono text-xs text-dash-muted">{order.orderId}</p>
+                          </div>
+                          <span className="text-xs text-dash-muted">
+                            {new Date(paidAt(order)).toLocaleDateString('en-GB', {
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric'
+                            })}
+                          </span>
+                          <StatusPill status={order.orderStatus} />
+                          {showMoney && (
+                            <span className="w-28 text-right text-sm font-semibold tabular-nums text-dash-ink">
+                              {aed(order.totalPrice)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Panel>
               )}
-            </Panel>
+
+              {leadViews && (
+                <LeadSources
+                  className={showSales && analytics ? 'xl:col-span-4' : 'xl:col-span-12'}
+                  description="Appointment requests by source · all time"
+                  tracked={leadViews.tracked}
+                  customerSaid={leadViews.customerSaid}
+                />
+              )}
+            </div>
           )}
 
           {catalogue.length > 0 && (
