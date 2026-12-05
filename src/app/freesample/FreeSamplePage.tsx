@@ -301,7 +301,7 @@ const FreeSamplePage = () => {
 
               <div className="border border-b border-[#DEDEDE]" />
               <div className="flex_between lg:text-20">
-                <p>Total Incl. VAT</p>
+                <p>Total</p>
                 <p>
                   <span className="font-currency font-normal text-20 lg:text-25">
                     

@@ -24,7 +24,7 @@ import WhatsAppLink from 'components/common/WhatsAppLink';
 const benefits = [
   { title: 'Volume Discounts', desc: 'Tiered pricing scaled to your project size.' },
   { title: 'Dedicated Manager', desc: 'One point of contact from quote to delivery.' },
-  { title: 'VAT Compliant', desc: 'Fully registered for UAE TRN invoicing.' },
+  { title: 'Commercial Invoicing', desc: 'A full commercial invoice with every order.' },
   { title: 'GCC Export', desc: 'Cross-border logistics handled end-to-end. ' },
 ];
 

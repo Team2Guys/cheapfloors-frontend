@@ -74,7 +74,7 @@ export const AssistanceFooter = () => {
 
                     <div className="mt-5 space-y-1 text-13 text-gray-600">
                         <p>Agsons, J1 Warehouses, Jebel Ali Industrial &ndash; Dubai</p>
-                        <p>TRN: 100xxxxxxxxx | sales@cheapfloors.ae</p>
+                        <p>sales@cheapfloors.ae</p>
                         <p>www.cheapfloors.ae</p>
                     </div>
 

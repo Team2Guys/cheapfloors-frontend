@@ -357,6 +357,51 @@ export const FETCH_ALL_ORDERS = gql`
   }
 `;
 
+// One order, with everything the dashboard invoice prints.
+export const ORDER_INVOICE_QUERY = gql`
+  query OrderInvoice($orderId: String!) {
+    Order(orderId: $orderId) {
+      orderId
+      firstName
+      lastName
+      email
+      phone
+      address
+      city
+      emirate
+      country
+      totalPrice
+      shipmentFee
+      shippingMethod
+      paymentStatus
+      success
+      orderStatus
+      isfreesample
+      transactionDate
+      checkoutDate
+      pay_methodType
+      cardLastDigits
+      products {
+        id
+        name
+        price
+        category
+        squareMeter
+        requiredBoxes
+        pricePerBox
+        totalPrice
+        isClearance
+        addInstallation
+        installationCost
+        selectedColor {
+          color
+          colorName
+        }
+      }
+    }
+  }
+`;
+
 export const GET_ORDER_HISTORY = gql`
   query UsersOrders($email: String!) {
     usersOrders(email: $email) {
@@ -424,7 +469,7 @@ export const GET_ALL_ADMINS = gql`
       canViewSales
       canVeiwAdmins
       canVeiwTotalproducts
-      canVeiwTotalCategories
+      canVeiwTotalCategories
 
       canViewAccessories
 

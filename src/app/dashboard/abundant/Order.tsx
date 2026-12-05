@@ -12,7 +12,7 @@ import {
 import Image from 'next/image';
 import { ChangeEvent, useState } from 'react';
 import { BsEyeFill } from 'react-icons/bs';
-import { FiDownloadCloud } from 'react-icons/fi';
+import { FiDownloadCloud, FiFileText } from 'react-icons/fi';
 import { Order as prodOrder } from 'types/prod';
 import { showAlert } from 'utils/Alert';
 import { formatAED } from 'utils/helperFunctions';
@@ -26,13 +26,16 @@ const Order = ({
   ordersData,
   isfreesample,
   description,
-  noun = 'orders'
+  noun = 'orders',
+  showInvoice = false
 }: {
   title: string;
   ordersData: OrderRow[];
   isfreesample?: boolean;
   description?: string;
   noun?: string;
+  /** Adds the printable invoice link (paid orders and free samples). */
+  showInvoice?: boolean;
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [orderIdStatus, setOrdeIdStatus] = useState<string>('');
@@ -369,6 +372,25 @@ const Order = ({
             )
           }
         ]),
+    ...(showInvoice
+      ? [
+          {
+            title: 'Invoice',
+            key: 'invoice',
+            render: (record: prodOrder) => (
+              <a
+                href={`/dashboard/orders/invoice/${encodeURIComponent(record.orderId)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`Open invoice INV-${record.orderId}`}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-dash-line bg-dash-surface px-2.5 py-1.5 text-12 font-medium text-dash-ink transition-colors hover:bg-dash-sunken"
+              >
+                <FiFileText className="text-dash-accent-text" /> Invoice
+              </a>
+            )
+          }
+        ]
+      : []),
     {
       title: 'View',
       key: 'view',

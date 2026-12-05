@@ -171,7 +171,7 @@ const OrderSummary: React.FC<PostPaymentStatusResponse> = ({
 
           <div className="flex justify-between items-center border border-[#E0E0E0] p-3">
             <span className="text-[16px] sm:text-[18px] font-bold text-black">
-              Total Incl VAT:
+              Total:
             </span>
             <span className="text-[16px] sm:text-[18px] font-bold text-black">
               <span className="font-currency font-normal"></span>{' '}
