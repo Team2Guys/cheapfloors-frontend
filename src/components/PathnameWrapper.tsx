@@ -42,12 +42,9 @@ const PathnameWrapper = ({ children }: { children: ReactNode }) => {
   return (
     <ApolloProvider client={client}>
       <>
+        {/* The dashboard, its sign-in page included, has its own frame. */}
         {withoutHeaderPages.includes(pathname) ||
-          pathname.split('/').includes('dashboard') ? (
-          pathname === '/dashboard/Admin-login' ? (
-            <Header />
-          ) : null
-        ) : (
+        pathname.split('/').includes('dashboard') ? null : (
           <Header />
         )}
         <div
@@ -57,11 +54,7 @@ const PathnameWrapper = ({ children }: { children: ReactNode }) => {
         </div>
         {pathname !== '/' &&
           (withoutHeaderPages.includes(pathname) ||
-            pathname.split('/').includes('dashboard')) ? (
-          pathname === '/dashboard/Admin-login' ? (
-            <Footer />
-          ) : null
-        ) : (
+            pathname.split('/').includes('dashboard')) ? null : (
           <>
             {/* {!hideNeedHelpPages.includes(pathname) &&
               !pathname.startsWith('/blogs') && <NeedHelp />} */}

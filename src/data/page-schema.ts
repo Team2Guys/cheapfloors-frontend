@@ -127,7 +127,7 @@ export const pageSchemas: Record<string, PageSchema> = {
             "name": "How much does flooring cost in Dubai?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "At Cheap Floors, flooring in Dubai starts from AED 51/m² for SPC flooring and AED 61/m² for LVT flooring. A 4m x 5m room costs around AED 1,100 inc. VAT in entry-level SPC. Split the cost into 4 easy payments with Tamara."
+              "text": "At Cheap Floors, flooring in Dubai starts from AED 51/m² for SPC flooring and AED 61/m² for LVT flooring. A 4m x 5m room costs around AED 1,100 in entry-level SPC. Split the cost into 4 easy payments with Tamara."
             }
           },
           {
@@ -288,7 +288,7 @@ export const pageSchemas: Record<string, PageSchema> = {
         "name": "How much does it cost for having SPC or LVT for a room of 4m x 5m size?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Based on our entry level SPC, the approximate cost would be AED 1,100 inc VAT. For LVT, going for the entry level range, the cost would be AED 1,880 inc VAT."
+          "text": "Based on our entry level SPC, the approximate cost would be AED 1,100. For LVT, going for the entry level range, the cost would be AED 1,880."
         }
       },
       {

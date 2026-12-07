@@ -1,4 +1,4 @@
-import { FormEventHandler, SetStateAction } from 'react';
+import { SetStateAction } from 'react';
 import { IProduct } from './prod';
 import { ISUBCATEGORY } from './cat';
 
@@ -240,22 +240,6 @@ export interface FormValues {
   box: string;
 }
 
-export interface USRPROPS {
-  handleSubmit: FormEventHandler<HTMLFormElement>;
-  error: string | null | undefined;
-  loading: boolean | null | undefined;
-  inputFields: any;
-  buttonTitle: string;
-  title?: string;
-  descrition?: string;
-  InstructionText?: string;
-  routingText?: string;
-  navigationLink?: string;
-  navigationTxt?: string;
-  SelectComonent?: any;
-  setadminType?: React.Dispatch<SetStateAction<string | undefined>>;
-  adminType?: string | undefined;
-}
 interface ModelDetail {
   name?: string;
   detail?: string;

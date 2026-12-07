@@ -1661,7 +1661,7 @@ const CartPage = ({ products, accessories = [] }: CartPageProps) => {
                 </div> */}
               <div className="border border-b border-[#DEDEDE]" />
               <div className="flex_between lg:text-20">
-                <p className='font-semibold text-2xl'>Subtotal Incl. VAT</p>
+                <p className='font-semibold text-2xl'>Subtotal</p>
                 <p>
                   <span className="font-currency font-normal text-20 lg:text-25">
                     

@@ -24,7 +24,7 @@ const OrdersPage = async () => {
     );
 
   return (
-    <Order title="Orders" ordersData={abandonedOrder} />
+    <Order title="Orders" ordersData={abandonedOrder} showInvoice />
   );
 };
 

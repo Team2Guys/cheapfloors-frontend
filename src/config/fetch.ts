@@ -10,7 +10,8 @@ import {
   FIND_ONE_SUB_CATEGORY,
   GET_ALL_ADMINS,
   GET_ALL_RECORDS,
-  GET_ORDER_HISTORY
+  GET_ORDER_HISTORY,
+  ORDER_INVOICE_QUERY
 } from 'graphql/queries';
 import client from './apolloClient';
 import { ApolloError, DocumentNode } from '@apollo/client';
@@ -341,6 +342,30 @@ export const fetchSingleOrder = async (orderId: string) => {
     return data?.Order || null;
   } catch (error) {
     console.error('Error fetching order:', error);
+    return null;
+  }
+};
+
+/**
+ * One order with everything its invoice prints (dashboard invoice page), or
+ * null when there is no such order or the backend can't answer.
+ */
+export const fetchOrderForInvoice = async (
+  orderId: string,
+  token: string | undefined
+) => {
+  try {
+    const { data } = await client.query({
+      query: ORDER_INVOICE_QUERY,
+      variables: { orderId },
+      fetchPolicy: 'no-cache',
+      context: {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      }
+    });
+    return data?.Order || null;
+  } catch (error) {
+    console.error('Error fetching order for invoice:', error);
     return null;
   }
 };

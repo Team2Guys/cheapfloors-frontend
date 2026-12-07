@@ -25,7 +25,7 @@ export const FlooringFaqs: FAQItem[] = [
     },
     {
         id: 5,
-        question: 'Do you provide VAT invoices for all B2B orders?',
-        answer: 'Yes. Cheap Floors is fully registered for UAE VAT and issues TRN-compliant commercial invoices with every B2B order. A valid Trade License and TRN Certificate are required from your company to activate B2B pricing and invoicing.'
+        question: 'Do you provide invoices for all B2B orders?',
+        answer: 'Yes. Cheap Floors issues a commercial invoice with every B2B order. A valid Trade License and TRN Certificate are required from your company to activate B2B pricing and invoicing.'
     },
 ];
