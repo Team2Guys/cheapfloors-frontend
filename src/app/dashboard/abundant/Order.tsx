@@ -12,7 +12,8 @@ import {
 import Image from 'next/image';
 import { ChangeEvent, useState } from 'react';
 import { BsEyeFill } from 'react-icons/bs';
-import { FiDownloadCloud, FiFileText } from 'react-icons/fi';
+import { FiDownloadCloud, FiFileText, FiMapPin } from 'react-icons/fi';
+import { isGoogleMapsLink } from 'lib/deliveryLocation';
 import { Order as prodOrder } from 'types/prod';
 import { showAlert } from 'utils/Alert';
 import { formatAED } from 'utils/helperFunctions';
@@ -194,6 +195,25 @@ const Order = ({
     {
       title: 'Emirate',
       key: 'emirate'
+    },
+    {
+      title: 'Location',
+      key: 'deliveryLocation',
+      render: (record: prodOrder) =>
+        // Only ever a Google Maps link; anything else is not made clickable.
+        isGoogleMapsLink(record.deliveryLocation) ? (
+          <a
+            href={record.deliveryLocation ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 whitespace-nowrap text-13 font-medium text-dash-accent-text underline"
+          >
+            <FiMapPin className="size-3.5" />
+            Open pin
+          </a>
+        ) : (
+          <span className="text-dash-muted">—</span>
+        )
     },
     ...(!isfreesample
       ? hasTransactionDate
@@ -421,6 +441,7 @@ const Order = ({
         City: order.city,
         Country: order.country,
         Emirate: order.emirate,
+        LocationPin: order.deliveryLocation ?? '',
         checkoutDate: new Date(order.checkoutDate).toLocaleString(),
         transactionDate: new Date(order?.transactionDate).toLocaleString(),
         PaymentStatus: order.paymentStatus ? 'Paid' : 'Unpaid',
@@ -581,6 +602,17 @@ const Order = ({
                         .filter(Boolean)
                         .join(', ')}
                     </p>
+                    {isGoogleMapsLink(selectedOrder.deliveryLocation) && (
+                      <a
+                        href={selectedOrder.deliveryLocation ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-13 font-medium text-dash-accent-text underline"
+                      >
+                        <FiMapPin className="size-3.5" />
+                        Open location pin in Google Maps
+                      </a>
+                    )}
                   </section>
                 </div>
 

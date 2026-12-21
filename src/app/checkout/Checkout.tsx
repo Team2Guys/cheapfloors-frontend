@@ -31,6 +31,7 @@ import Accordion from 'components/ui/accordion';
 import { showAlert } from 'utils/Alert';
 import { submitCCAvenueForm } from 'utils/ccavenue';
 import { readOrderSource } from 'lib/cf-attribution';
+import DeliveryLocationField from 'components/checkout/DeliveryLocationField';
 import { termsConditionsData } from 'data/terms-condition';
 import { INSTALLATION_ENABLED } from 'data/features';
 import TrustBadges from '@/components/product-detail/trust-badges';
@@ -209,6 +210,7 @@ const Checkout = ({
     country: string;
     address: string;
     note: string;
+    deliveryLocation?: string;
   };
 
   const [initiatePayment] = useMutation(INITIATE_PAYMENT);
@@ -496,16 +498,20 @@ const Checkout = ({
           country: 'United Arab Emirates',
           address: '',
           note: '',
+          deliveryLocation: '',
           terms: false
         }}
         validationSchema={checkoutValidationSchema}
         validateOnMount
         onSubmit={(values, { setSubmitting }) => {
           try {
-            const { terms, ...withoutTerm } = values; //eslint-disable-line
+            const { terms, deliveryLocation, ...withoutTerm } = values; //eslint-disable-line
             // const shippingOption = { name:  }
+            // The pin is optional: it is only sent when the customer shared one.
+            const locationPin = deliveryLocation.trim();
             const NewValues = {
               ...withoutTerm,
+              ...(locationPin ? { deliveryLocation: locationPin } : {}),
               city: isOtherCity ? otherCity : selectedCity,
               shipmentFee: selectedFee,
               totalPrice: total,
@@ -646,6 +652,7 @@ const Checkout = ({
                   value={values.address}
                   onChange={handleChange}
                 />
+                <DeliveryLocationField />
                 <Input
                   type="text"
                   label="Additional Information"

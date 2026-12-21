@@ -327,6 +327,7 @@ export const FETCH_ALL_ORDERS = gql`
       cardLastDigits
       orderStatus
       deliveryDate
+      deliveryLocation
       isfreesample
       products {
         id

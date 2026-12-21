@@ -182,6 +182,8 @@ export interface Order {
   isfreesample?: string;
   orderStatus?: string;
   deliveryDate?: string;
+  /** Delivery pin shared at checkout: a Google Maps link. Admin only. */
+  deliveryLocation?: string | null;
 }
 
 interface orderProduct {

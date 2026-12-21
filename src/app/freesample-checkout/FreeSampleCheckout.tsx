@@ -16,6 +16,7 @@ import { ICart } from 'types/prod';
 import { fetchItems } from 'utils/cartutils';
 import { freeSampleCheckoutValidationSchema } from 'utils/freeSampleCheckoutValidation';
 import { showAlert } from 'utils/Alert';
+import DeliveryLocationField from 'components/checkout/DeliveryLocationField';
 // HIDDEN (Self-Collect) - restore together with the Self-Collect block below
 // import locationImg from '../../../public/assets/icons/installation.png';
 import deliveryImg from '../../../public/assets/icons/truck.png';
@@ -133,6 +134,7 @@ const FreeSampleCheckout = () => {
     country: string;
     address: string;
     note: string;
+    deliveryLocation?: string;
   }) => {
     if (items.length === 0) {
       showAlert({ title: 'Please add at least one sample', icon: 'warning' });
@@ -141,8 +143,12 @@ const FreeSampleCheckout = () => {
 
     try {
       setIsLoading(true);
+      // The pin is optional: it is only sent when the customer shared one.
+      const { deliveryLocation, ...formValues } = values;
+      const locationPin = (deliveryLocation ?? '').trim();
       const orderData = {
-        ...values,
+        ...formValues,
+        ...(locationPin ? { deliveryLocation: locationPin } : {}),
         city: isOtherCity ? otherCity : selectedCity || values.city,
         shipmentFee: selectedShipping === 'self-collect' ? 0 : 15,
         totalPrice: selectedShipping === 'self-collect' ? 0 : 15,
@@ -317,7 +323,8 @@ const FreeSampleCheckout = () => {
                 city: '',
                 country: 'United Arab Emirates',
                 address: '',
-                note: ''
+                note: '',
+                deliveryLocation: ''
               }}
               validationSchema={freeSampleCheckoutValidationSchema}
               onSubmit={handleSubmit}
@@ -504,6 +511,8 @@ const FreeSampleCheckout = () => {
                       className="text-red-500 text-sm mt-0.5"
                     />
                   </div>
+
+                  <DeliveryLocationField />
 
                   <div>
                     <label htmlFor="note" className={labelClass}>
