@@ -95,7 +95,12 @@ const Select = ({
         </label>
       )}
 
-      <div ref={dropdownRef} className="relative w-full mt-1">
+      <div
+        ref={dropdownRef}
+        data-field={name}
+        tabIndex={-1}
+        className="relative w-full mt-1 focus:outline-none"
+      >
         <div
           onClick={handleSelectClick}
           className={`${className ?  `${className} border-2 flex_between` : ' flex_between w-full px-3 h-11 border border-gray-300 bg-white text-14 font-medium cursor-pointer rounded-lg'}`}

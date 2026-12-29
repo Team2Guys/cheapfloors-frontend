@@ -1,5 +1,5 @@
 'use client';
-import { ChangeEvent, MouseEvent, useEffect, useState } from 'react';
+import { MouseEvent, useEffect, useState } from 'react';
 import { ErrorMessage, Form, Formik } from 'formik';
 import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
@@ -32,6 +32,9 @@ import { showAlert } from 'utils/Alert';
 import { submitCCAvenueForm } from 'utils/ccavenue';
 import { readOrderSource } from 'lib/cf-attribution';
 import DeliveryLocationField from 'components/checkout/DeliveryLocationField';
+import CheckoutErrors from 'components/checkout/CheckoutErrors';
+import { saveCheckoutDraft } from 'lib/checkoutDraft';
+import { OTHER_AREA, tidy } from 'lib/checkoutFields';
 import { termsConditionsData } from 'data/terms-condition';
 import { INSTALLATION_ENABLED } from 'data/features';
 import TrustBadges from '@/components/product-detail/trust-badges';
@@ -51,7 +54,6 @@ const Checkout = ({
   const [total, setTotal] = useState(0);
   const [mergedCart, setMergedCart] = useState<ICart[]>([]);
   const [selectedFee, setSelectedFee] = useState(0);
-  const [selectedCity, setSelectedCity] = useState('');
   const [selectedShipping, setSelectedShipping] = useState<string | null>(null);
   const [shipping, setShipping] = useState<
     | {
@@ -66,8 +68,6 @@ const Checkout = ({
   const [cityOptions, setCityOptions] = useState<
     { value: string; label: string }[]
   >([]);
-  const [isOtherCity, setIsOtherCity] = useState(false);
-  const [otherCity, setOtherCity] = useState('');
   const [allItemsAreFreeSamples, seallItemsAreFreeSamples] =
     useState(isFreeSample);
   const [isLoading, setIsLoading] = useState(false);
@@ -234,7 +234,10 @@ const Checkout = ({
     });
   };
 
-  const handlePayment = async (orderData: FormInitialValues) => {
+  const handlePayment = async (
+    orderData: FormInitialValues,
+    formValues: object
+  ) => {
     try {
       setIsLoading(true);
       if (allItemsAreFreeSamples && selectedFee === 0) {
@@ -263,6 +266,7 @@ const Checkout = ({
           icon: 'error'
         });
       revalidateTag('orders');
+      saveCheckoutDraft('/checkout', formValues);
       submitCCAvenueForm(paymentKey);
       //eslint-disable-next-line
     } catch (err: any) {
@@ -495,6 +499,7 @@ const Checkout = ({
           phone: '',
           emirate: '',
           city: '',
+          otherCity: '',
           country: 'United Arab Emirates',
           address: '',
           note: '',
@@ -505,14 +510,18 @@ const Checkout = ({
         validateOnMount
         onSubmit={(values, { setSubmitting }) => {
           try {
-            const { terms, deliveryLocation, ...withoutTerm } = values; //eslint-disable-line
+            const { terms, deliveryLocation, otherCity, ...withoutTerm } = values; //eslint-disable-line
             // const shippingOption = { name:  }
             // The pin is optional: it is only sent when the customer shared one.
             const locationPin = deliveryLocation.trim();
             const NewValues = {
               ...withoutTerm,
               ...(locationPin ? { deliveryLocation: locationPin } : {}),
-              city: isOtherCity ? otherCity : selectedCity,
+              firstName: tidy(values.firstName),
+              lastName: tidy(values.lastName),
+              email: values.email.trim(),
+              address: tidy(values.address),
+              city: values.city === OTHER_AREA ? tidy(otherCity) : values.city,
               shipmentFee: selectedFee,
               totalPrice: total,
               products: mergedCart,
@@ -520,7 +529,10 @@ const Checkout = ({
             };
 
             setSubmitting(true);
-            handlePayment(NewValues);
+            // Here, not on the button: only a form that passed its checks
+            // counts as a started purchase.
+            if (!allItemsAreFreeSamples) handlePurchaseClick();
+            handlePayment(NewValues, values);
           } catch (error) {
             console.log(error);
           } finally {
@@ -528,7 +540,14 @@ const Checkout = ({
           }
         }}
       >
-        {({ values, handleChange, setFieldValue, isSubmitting }) => (
+        {({
+          values,
+          handleChange,
+          setFieldValue,
+          setValues,
+          setFieldTouched,
+          isSubmitting
+        }) => (
           <Form className="flex flex-col lg:flex-row 2md:grid-cols-2 gap-5 lg:gap-10 min-h-screen mb-20">
             <div className="bg-white pb-4 px-2 sm:px-0 sm:pb-8 shadow-lg rounded-lg sm:shadow-none w-full lg:w-[50%] xl:w-[55%]">
               <div className="space-y-4">
@@ -543,22 +562,15 @@ const Checkout = ({
                     onChange={handleChange}
                   />
                   {/* <ErrorMessage name="firstName" component="div" className="text-red-500 text-sm" /> */}
-                  <div className="flex flex-col mb-1">
-                    <label
-                      htmlFor="Last Name"
-                      className="text-14 font-medium font-inter mb-1"
-                    >
-                      Last Name
-                    </label>
-                    <input
-                      type="text"
-                      className="p-2 rounded-lg border border-gray-300 h-11 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary w-full placeholder:text-14 placeholder:font-medium placeholder:text-[#0000003D] "
-                      name="lastName"
-                      placeholder="Enter Last name"
-                      value={values.lastName}
-                      onChange={handleChange}
-                    />
-                  </div>
+                  <Input
+                    type="text"
+                    label="Last Name"
+                    required
+                    name="lastName"
+                    placeholder="Enter Last name"
+                    value={values.lastName}
+                    onChange={handleChange}
+                  />
                 </div>
 
                 <Input
@@ -585,7 +597,8 @@ const Checkout = ({
                     placeholder="Type Your Phone No"
                     value={values.phone}
                     className="ring-0 !outline-none text-14"
-                    onChange={(value) => setFieldValue('phone', value)}
+                    onChange={(value) => setFieldValue('phone', value || '')}
+                    onBlur={() => setFieldTouched('phone', true)}
                   />
                   <ErrorMessage
                     name="phone"
@@ -614,32 +627,35 @@ const Checkout = ({
                     options={emirates}
                     placeholder="Select Emirate"
                     initialValue={selectedEmirate}
-                    onChange={(val) => setSelectedEmirate(val)}
+                    onChange={(val) => {
+                      // The area belongs to the emirate picked before.
+                      if (val !== values.emirate)
+                        setValues({
+                          ...values,
+                          emirate: val,
+                          city: '',
+                          otherCity: ''
+                        });
+                      setSelectedEmirate(val);
+                    }}
                   />
                   <Select
                     name="city"
                     label="Area"
+                    required
                     allowOther
                     options={cityOptions}
                     placeholder="Select Area"
-                    onChange={(value) => {
-                      setFieldValue('city', value);
-                      setSelectedCity(value);
-                      setIsOtherCity(
-                        value === 'Other' || value === 'Other Areas'
-                      );
-                    }}
                   />
                 </div>
-                {isOtherCity && (
+                {values.city === OTHER_AREA && (
                   <Input
                     name="otherCity"
                     label="Add Area"
+                    required
                     placeholder="Enter Your Area"
-                    value={otherCity}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                      setOtherCity(e.target.value)
-                    }
+                    value={values.otherCity}
+                    onChange={handleChange}
                   />
                 )}
 
@@ -662,7 +678,7 @@ const Checkout = ({
                   onChange={handleChange}
                 />
 
-                <div className="flex items-center">
+                <div className="flex items-center" data-field="terms">
                   <div className="flex items-center gap-1">
                     <input
                       type="checkbox"
@@ -899,11 +915,9 @@ const Checkout = ({
                   </p>
 
                   <div className="py-3">
+                    <CheckoutErrors path="/checkout" />
                     <button
                       type="submit"
-                      onClick={
-                        allItemsAreFreeSamples ? () => { } : handlePurchaseClick
-                      }
                       className={`w-full bg-primary hover:bg-secondary text-white font-semibold md:font-normal rounded-md  ${allItemsAreFreeSamples ? 'p-3' : 'p-2'} `}
                       disabled={isSubmitting || isLoading || totalProducts === 0}
                     >
@@ -1021,7 +1035,7 @@ const Checkout = ({
                               <p className="text-14">
                                 Delivery:{' '}
                                 <strong>
-                                  2{selectedCity === 'Dubai' ? '' : '-3'}{' '}
+                                  2{values.city === 'Dubai' ? '' : '-3'}{' '}
                                   working days
                                 </strong>
                               </p>
