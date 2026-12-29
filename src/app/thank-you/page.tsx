@@ -92,7 +92,11 @@ const ThankYou = async ({ searchParams }: ThankYouProps) => {
       {isFreeSample ? (
         <FreeSampleThank orderId={extractedParams.orderId} />
       ) : (
-        <ThankYouComp extractedParams={extractedParams} />
+        <ThankYouComp
+          extractedParams={extractedParams}
+          failedStatus={params.status ?? undefined}
+          failedField={params.field ?? undefined}
+        />
       )}
       <RelatedSlider products={PublishProduct.slice(0, 5)} />
     </>

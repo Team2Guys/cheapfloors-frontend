@@ -6,15 +6,18 @@ import { PaymentQueryParams } from 'app/thank-you/page';
 import { useMutation } from '@apollo/client';
 import { POST_PAYMENT_STATUS } from 'graphql/mutations';
 import OrderSummary from './OrderSummary';
+import PaymentFailed from './PaymentFailed';
+import { clearCheckoutDraft } from 'lib/checkoutDraft';
 import CardSkeleton from 'components/skaletons/card-skaleton';
-import Image from 'next/image';
 import Shipping from './Shipping';
 import { openDB } from 'utils/indexedDB';
 import { ORDERS_PROD } from 'types/OrdersProd';
 
-const ThankYouComp: React.FC<{ extractedParams: PaymentQueryParams }> = ({
-  extractedParams
-}) => {
+const ThankYouComp: React.FC<{
+  extractedParams: PaymentQueryParams;
+  failedStatus?: string;
+  failedField?: string;
+}> = ({ extractedParams, failedStatus, failedField }) => {
   const hasRun = useRef(false);
   const [postPaymentStatus, { data, loading, error }] =
     useMutation(POST_PAYMENT_STATUS);
@@ -82,6 +85,7 @@ const ThankYouComp: React.FC<{ extractedParams: PaymentQueryParams }> = ({
     };
 
     if (data) {
+      clearCheckoutDraft();
       clearCart();
     }
   }, [data]);
@@ -100,24 +104,11 @@ const ThankYouComp: React.FC<{ extractedParams: PaymentQueryParams }> = ({
   return loading ? (
     <CardSkeleton length={3} />
   ) : error || !extractedParams.success ? (
-    <div className="flex justify-center my-20">
-      <div className="w-full max-w-md">
-        <div className="border-b-4 border-red shadow-lg p-12 text-center flex flex-col items-center">
-          <Image
-            className="flex justify-center"
-            src="/assets/remove.webp"
-            alt="remove image"
-            height={50}
-            width={50}
-          />
-          <h2 className="text-2xl md:text-4xl font-bold mt-2 mb-3">Payment Unsuccessful</h2>
-          <p className="text-lg text-gray-700 font-medium">
-            Your payment was not completed. Please try again or contact our
-            support team for assistance.
-          </p>
-        </div>
-      </div>
-    </div>
+    <PaymentFailed
+      status={extractedParams.success ? undefined : failedStatus}
+      field={failedField}
+      orderId={extractedParams.orderId}
+    />
   ) : (
     data && (
       <div className="max-w-3xl mx-auto px-4 py-6 sm:py-8 font-inter">

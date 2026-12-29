@@ -1,6 +1,6 @@
 'use client';
 
-import { ChangeEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ErrorMessage, Form, Formik } from 'formik';
 import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
@@ -17,6 +17,9 @@ import { fetchItems } from 'utils/cartutils';
 import { freeSampleCheckoutValidationSchema } from 'utils/freeSampleCheckoutValidation';
 import { showAlert } from 'utils/Alert';
 import DeliveryLocationField from 'components/checkout/DeliveryLocationField';
+import CheckoutErrors from 'components/checkout/CheckoutErrors';
+import { saveCheckoutDraft } from 'lib/checkoutDraft';
+import { OTHER_AREA, tidy } from 'lib/checkoutFields';
 // HIDDEN (Self-Collect) - restore together with the Self-Collect block below
 // import locationImg from '../../../public/assets/icons/installation.png';
 import deliveryImg from '../../../public/assets/icons/truck.png';
@@ -38,9 +41,6 @@ const FreeSampleCheckout = () => {
   const router = useRouter();
   const [items, setItems] = useState<ICart[]>([]);
   const [selectedEmirate, setSelectedEmirate] = useState('');
-  const [selectedCity, setSelectedCity] = useState('');
-  const [isOtherCity, setIsOtherCity] = useState(false);
-  const [otherCity, setOtherCity] = useState('');
   const [cityOptions, setCityOptions] = useState<
     { value: string; label: string }[]
   >([]);
@@ -131,6 +131,7 @@ const FreeSampleCheckout = () => {
     phone: string;
     emirate: string;
     city: string;
+    otherCity: string;
     country: string;
     address: string;
     note: string;
@@ -144,12 +145,16 @@ const FreeSampleCheckout = () => {
     try {
       setIsLoading(true);
       // The pin is optional: it is only sent when the customer shared one.
-      const { deliveryLocation, ...formValues } = values;
+      const { deliveryLocation, otherCity, ...formValues } = values;
       const locationPin = (deliveryLocation ?? '').trim();
       const orderData = {
         ...formValues,
         ...(locationPin ? { deliveryLocation: locationPin } : {}),
-        city: isOtherCity ? otherCity : selectedCity || values.city,
+        firstName: tidy(values.firstName),
+        lastName: tidy(values.lastName),
+        email: values.email.trim(),
+        address: tidy(values.address),
+        city: values.city === OTHER_AREA ? tidy(otherCity) : values.city,
         shipmentFee: selectedShipping === 'self-collect' ? 0 : 15,
         totalPrice: selectedShipping === 'self-collect' ? 0 : 15,
         products: items,
@@ -179,6 +184,7 @@ const FreeSampleCheckout = () => {
             icon: 'error'
           });
         revalidateTag('orders');
+        saveCheckoutDraft('/freesample-checkout', values);
         submitCCAvenueForm(paymentKey);
       }
 
@@ -321,6 +327,7 @@ const FreeSampleCheckout = () => {
                 phone: '',
                 emirate: 'Dubai',
                 city: '',
+                otherCity: '',
                 country: 'United Arab Emirates',
                 address: '',
                 note: '',
@@ -329,7 +336,15 @@ const FreeSampleCheckout = () => {
               validationSchema={freeSampleCheckoutValidationSchema}
               onSubmit={handleSubmit}
             >
-              {({ values, handleChange, setFieldValue, isSubmitting }) => (
+              {({
+                values,
+                handleChange,
+                handleBlur,
+                setFieldValue,
+                setValues,
+                setFieldTouched,
+                isSubmitting
+              }) => (
                 <Form className="space-y-3">
                   <div className="grid grid-cols-1 gap-3">
                     <div>
@@ -343,6 +358,7 @@ const FreeSampleCheckout = () => {
                         placeholder="Enter first name"
                         value={values.firstName}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         className={fieldClass}
                       />
                       <ErrorMessage
@@ -362,6 +378,7 @@ const FreeSampleCheckout = () => {
                         placeholder="Enter last name"
                         value={values.lastName}
                         onChange={handleChange}
+                        onBlur={handleBlur}
                         className={fieldClass}
                       />
                       <ErrorMessage
@@ -383,6 +400,7 @@ const FreeSampleCheckout = () => {
                       placeholder="Enter email"
                       value={values.email}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       className={fieldClass}
                     />
                     <ErrorMessage
@@ -404,6 +422,7 @@ const FreeSampleCheckout = () => {
                       value={values.phone}
                       className="ring-0 !outline-none text-base font-medium"
                       onChange={(value) => setFieldValue('phone', value || '')}
+                      onBlur={() => setFieldTouched('phone', true)}
                     />
                     <ErrorMessage
                       name="phone"
@@ -438,56 +457,52 @@ const FreeSampleCheckout = () => {
                         placeholder="Select Emirate"
                         initialValue={selectedEmirate}
                         onChange={(val) => {
+                          // The area belongs to the emirate picked before.
+                          if (val !== values.emirate)
+                            setValues({
+                              ...values,
+                              emirate: val,
+                              city: '',
+                              otherCity: ''
+                            });
                           setSelectedEmirate(val);
-                          setFieldValue('emirate', val);
                         }}
                         className={fieldClass}
                       />
-                      <ErrorMessage
-                        name="emirate"
-                        component="p"
-                        className="text-red-500 text-sm mt-0.5"
-                      />
                     </div>
                     <div>
-                      <label className={labelClass}>Area</label>
+                      <label className={labelClass}>
+                        Area<span className="text-red-500">*</span>
+                      </label>
                       <Select
                         name="city"
                         allowOther
                         options={cityOptions}
                         placeholder="Select Area"
-                        onChange={(value) => {
-                          setFieldValue('city', value);
-                          setSelectedCity(value);
-                          setIsOtherCity(
-                            value === 'Other' || value === 'Other Areas'
-                          );
-                        }}
                         className={fieldClass}
-                      />
-                      <ErrorMessage
-                        name="city"
-                        component="p"
-                        className="text-red-500 text-sm mt-0.5"
                       />
                     </div>
                   </div>
 
-                  {isOtherCity && (
+                  {values.city === OTHER_AREA && (
                     <div>
                       <label htmlFor="otherCity" className={labelClass}>
-                        Add Area
+                        Add Area<span className="text-red-500">*</span>
                       </label>
                       <input
                         id="otherCity"
                         name="otherCity"
                         type="text"
                         placeholder="Enter Your Area"
-                        value={otherCity}
-                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                          setOtherCity(e.target.value)
-                        }
+                        value={values.otherCity}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
                         className={fieldClass}
+                      />
+                      <ErrorMessage
+                        name="otherCity"
+                        component="p"
+                        className="text-red-500 text-sm mt-0.5"
                       />
                     </div>
                   )}
@@ -503,6 +518,7 @@ const FreeSampleCheckout = () => {
                       placeholder="Enter address"
                       value={values.address}
                       onChange={handleChange}
+                      onBlur={handleBlur}
                       className={fieldClass}
                     />
                     <ErrorMessage
@@ -569,6 +585,7 @@ const FreeSampleCheckout = () => {
                     </span>
                   </label>
 
+                  <CheckoutErrors path="/freesample-checkout" />
                   <button
                     type="submit"
                     disabled={isSubmitting || isLoading || items.length === 0}
@@ -607,7 +624,7 @@ const FreeSampleCheckout = () => {
                         <p className="text-14">
                           Delivery:{' '}
                           <strong>
-                            2{selectedCity === 'Dubai' ? '' : '-3'}{' '}
+                            2{values.city === 'Dubai' ? '' : '-3'}{' '}
                             working days
                           </strong>
                         </p>
